@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Pencil, BarChart3, Trash2, ListChecks, Clock, Users, Search } from 'lucide-react';
+import { Plus, Pencil, BarChart3, Trash2, ListChecks, Clock, Users, Search, QrCode } from 'lucide-react';
 import type { Quiz } from '../types';
 import { LocalQuizzes, loadQuizzesForTeacher, deleteQuiz, saveQuiz } from '../lib/quiz';
 import { useToast } from '../contexts/ToastContext';
 import { QuizSetupBanner } from '../components/QuizSetupBanner';
+import { QuizQRModal } from '../components/QuizQRModal';
 
 export const TeacherQuizList: React.FC = () => {
   const navigate = useNavigate();
@@ -13,6 +14,7 @@ export const TeacherQuizList: React.FC = () => {
   const [missingTables, setMissingTables] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [qrQuiz, setQrQuiz] = useState<Quiz | null>(null);
 
   const load = async () => {
     const res = await loadQuizzesForTeacher();
@@ -120,12 +122,18 @@ export const TeacherQuizList: React.FC = () => {
                   </span>
                 </span>
               </div>
-              <div className="flex gap-2 mt-auto pt-2">
+              <div className="flex gap-1.5 mt-auto pt-2">
                 <button
                   onClick={() => navigate(`/teacher/quizzes/${quiz.id}/results`)}
                   className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-bold"
                 >
                   <BarChart3 className="w-4 h-4" /> Hasil
+                </button>
+                <button
+                  onClick={() => setQrQuiz(quiz)}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl text-xs font-bold"
+                >
+                  <QrCode className="w-4 h-4" /> QR
                 </button>
                 <button
                   onClick={() => navigate(`/teacher/quizzes/edit/${quiz.id}`)}
@@ -136,7 +144,7 @@ export const TeacherQuizList: React.FC = () => {
                 <button
                   onClick={() => handleDelete(quiz)}
                   aria-label="Hapus kuis"
-                  className="px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-xl"
+                  className="px-2 py-2 text-rose-600 hover:bg-rose-50 rounded-xl"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -145,6 +153,8 @@ export const TeacherQuizList: React.FC = () => {
           ))}
         </div>
       )}
+
+      <QuizQRModal quiz={qrQuiz} onClose={() => setQrQuiz(null)} />
     </div>
   );
 };

@@ -20,6 +20,8 @@ const dashboardFor = (role: Role): string => {
 export const pathForRole = (role: Role, path: string): string => {
   const jobsheetMatch = path.match(/^\/student\/jobsheet\/([^/?#]+)/);
   if (jobsheetMatch && role === 'teacher') return `/teacher/jobsheets/edit/${jobsheetMatch[1]}`;
+  const quizMatch = path.match(/^\/student\/quiz\/([^/?#]+)/);
+  if (quizMatch && role === 'teacher') return `/teacher/quizzes/${quizMatch[1]}/results`;
   if (path.startsWith('/student') && role !== 'student') return dashboardFor(role);
   if (path.startsWith('/teacher') && role !== 'teacher') return dashboardFor(role);
   if (path.startsWith('/admin') && role !== 'admin') return dashboardFor(role);
