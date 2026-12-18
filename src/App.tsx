@@ -14,6 +14,11 @@ import { TeacherJobsheetList } from './pages/TeacherJobsheetList';
 import { TeacherJobsheetCreate } from './pages/TeacherJobsheetCreate';
 import { TeacherAssessment } from './pages/TeacherAssessment';
 import { TeacherStudents } from './pages/TeacherStudents';
+import { TeacherQuizList } from './pages/TeacherQuizList';
+import { TeacherQuizEditor } from './pages/TeacherQuizEditor';
+import { TeacherQuizResults } from './pages/TeacherQuizResults';
+import { StudentQuizList } from './pages/StudentQuizList';
+import { StudentQuizTake } from './pages/StudentQuizTake';
 import { AdminDashboard } from './pages/AdminDashboard';
 import { ExhibitionMode } from './pages/ExhibitionMode';
 import { ProtectedRoute } from './components/ProtectedRoute';
@@ -62,6 +67,8 @@ function App() {
               <Route path="jobsheets" element={<StudentJobsheetList />} />
               <Route path="jobsheet/:id" element={<StudentJobsheetDetail />} />
               <Route path="competencies" element={<StudentCompetencies />} />
+              <Route path="quizzes" element={<StudentQuizList />} />
+              <Route path="quiz/:id" element={<StudentQuizTake />} />
             </Route>
 
             {/* Teacher Routes */}
@@ -121,6 +128,47 @@ function App() {
                 <ProtectedRoute allowedRoles={['teacher']}>
                   <TeacherLayout>
                     <TeacherStudents />
+                  </TeacherLayout>
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
+              path="/teacher/quizzes"
+              element={
+                <ProtectedRoute allowedRoles={['teacher']}>
+                  <TeacherLayout>
+                    <TeacherQuizList />
+                  </TeacherLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher/quizzes/create"
+              element={
+                <ProtectedRoute allowedRoles={['teacher']}>
+                  <TeacherLayout>
+                    <TeacherQuizEditor />
+                  </TeacherLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher/quizzes/edit/:id"
+              element={
+                <ProtectedRoute allowedRoles={['teacher']}>
+                  <TeacherLayout>
+                    <TeacherQuizEditor />
+                  </TeacherLayout>
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/teacher/quizzes/:id/results"
+              element={
+                <ProtectedRoute allowedRoles={['teacher']}>
+                  <TeacherLayout>
+                    <TeacherQuizResults />
                   </TeacherLayout>
                 </ProtectedRoute>
               }

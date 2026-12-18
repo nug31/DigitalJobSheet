@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Storage, subscribeStorage } from '../lib/storage';
 import { groupClasses } from '../lib/classes';
-import { supabase } from '../lib/supabase';
+import { fetchAllStudentProfiles } from '../lib/students';
 import { useToast } from '../contexts/ToastContext';
 import type { UserProfile, Submission } from '../types';
 import { ExcelImportModal } from '../components/ExcelImportModal';
@@ -32,30 +32,8 @@ export const TeacherStudents: React.FC = () => {
     setUsers(localList);
     setSubmissions(Storage.getSubmissions());
 
-    try {
-      // Supabase returns at most 1000 rows per request, so page through all students
-      const PAGE = 1000;
-      const data: UserProfile[] = [];
-      for (let from = 0; ; from += PAGE) {
-        const { data: page, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('role', 'student')
-          .order('id')
-          .range(from, from + PAGE - 1);
-        if (error || !page) break;
-        data.push(...(page as UserProfile[]));
-        if (page.length < PAGE) break;
-      }
-      if (data.length > 0) {
-        const map = new Map<string, UserProfile>();
-        localList.forEach((u) => map.set(u.nis_nip || u.id, u));
-        (data as UserProfile[]).forEach((u) => map.set(u.nis_nip || u.id, u));
-        setUsers(Array.from(map.values()));
-      }
-    } catch (e) {
-      console.warn('Supabase profiles fetch note:', e);
-    }
+    const all = await fetchAllStudentProfiles();
+    if (all.length > 0) setUsers(all);
   };
 
   useEffect(() => {

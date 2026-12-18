@@ -110,3 +110,44 @@ export interface SubjectItem {
   description: string;
   grade_level: string;
 }
+
+// QUIZ (multiple choice). The answer key (correct_index) is only present for teachers:
+// in the database it lives in a separate teacher-only table.
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  image_url?: string;
+  options: string[];
+  correct_index?: number;
+}
+
+export interface Quiz {
+  id: string;
+  title: string;
+  subject: string;
+  description: string;
+  target_classes: string[]; // empty = every class
+  duration_minutes: number;
+  shuffle: boolean;
+  show_score: boolean;
+  status: 'active' | 'draft';
+  questions: QuizQuestion[];
+  created_at: string;
+  updated_at?: string;
+  created_by?: string;
+}
+
+export interface QuizAttempt {
+  id: string;
+  quiz_id: string;
+  student_id: string;
+  student_name: string;
+  student_nis: string | null;
+  class_name: string | null;
+  answers: Record<string, number>;
+  correct_count: number;
+  total_questions: number;
+  score: number;
+  started_at: string | null;
+  submitted_at: string;
+}

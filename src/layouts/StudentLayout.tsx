@@ -2,14 +2,15 @@ import React, { useEffect } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { AppLogo } from '../components/AppLogo';
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, BookOpen, Award, Home, User } from 'lucide-react';
+import { LogOut, BookOpen, Award, Home, User, ListChecks } from 'lucide-react';
 import { startCloudSync } from '../lib/storage';
 
 export const StudentLayout: React.FC = () => {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
   // The jobsheet page has its own bottom action bar (Draf / Kumpulkan); the mobile nav would cover it
-  const isWorkingOnJobsheet = useLocation().pathname.startsWith('/student/jobsheet/');
+  const path = useLocation().pathname;
+  const isWorkingOnJobsheet = path.startsWith('/student/jobsheet/') || path.startsWith('/student/quiz/');
 
   // Keep jobsheets and grades from the teacher in sync on the student's device
   useEffect(() => startCloudSync(), []);
@@ -22,6 +23,7 @@ export const StudentLayout: React.FC = () => {
   const navItems = [
     { to: '/student/dashboard', icon: Home, label: 'Dashboard' },
     { to: '/student/jobsheets', icon: BookOpen, label: 'Katalog Jobsheet' },
+    { to: '/student/quizzes', icon: ListChecks, label: 'Kuis' },
     { to: '/student/competencies', icon: Award, label: 'Skill Passport' }
   ];
 

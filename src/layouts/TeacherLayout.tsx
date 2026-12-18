@@ -12,8 +12,7 @@ import {
   Menu,
   X,
   Plus,
-  MonitorPlay
-} from 'lucide-react';
+  MonitorPlay, ListChecks } from 'lucide-react';
 
 export const TeacherLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profile, signOut } = useAuth();
@@ -46,6 +45,7 @@ export const TeacherLayout: React.FC<{ children: React.ReactNode }> = ({ childre
   const navLinks = [
     { to: '/teacher/dashboard', icon: BarChart3, label: 'Dashboard' },
     { to: '/teacher/jobsheets', icon: FileText, label: 'Manajemen Jobsheet' },
+    { to: '/teacher/quizzes', icon: ListChecks, label: 'Kuis Pilihan Ganda' },
     { to: '/teacher/assessment', icon: CheckSquare, label: 'Penilaian Siswa', badge: pendingCount > 0 ? pendingCount : undefined },
     { to: '/teacher/students', icon: Users, label: 'Data & Rekap Siswa' },
     { to: '/teacher/pameran', icon: MonitorPlay, label: 'Mode Pameran (Live)' },
