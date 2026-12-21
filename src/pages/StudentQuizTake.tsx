@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Clock, Send, CheckCircle2, ListChecks, AlertTriangle } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock, Send, CheckCircle2, ListChecks, AlertTriangle, ShieldAlert } from 'lucide-react';
 import type { Quiz, QuizAttempt } from '../types';
 import { loadMyAttempts, loadQuizzesForStudent, QuizProgress, seededShuffle, submitQuizAttempt } from '../lib/quiz';
 import { useAuth } from '../contexts/AuthContext';
@@ -31,6 +31,9 @@ export const StudentQuizTake: React.FC = () => {
   const [now, setNow] = useState(Date.now());
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [leaveCount, setLeaveCount] = useState(0);
+  const [leaveWarning, setLeaveWarning] = useState(false);
+  const awayRef = useRef(false);
   const submittedRef = useRef(false);
 
   useEffect(() => {
@@ -44,6 +47,7 @@ export const StudentQuizTake: React.FC = () => {
       if (found && !existing && saved) {
         setStartedAt(saved.startedAt);
         setAnswers(saved.answers || {});
+        setLeaveCount(saved.leaves || 0);
         setStarted(true);
       }
       setLoading(false);
@@ -72,15 +76,44 @@ export const StudentQuizTake: React.FC = () => {
 
   // Persist answers so a refresh or a dead battery doesn't lose work
   useEffect(() => {
-    if (started && quiz && profile && !result) QuizProgress.set(quiz.id, profile.id, { startedAt, answers });
-  }, [answers, started]);
+    if (started && quiz && profile && !result) QuizProgress.set(quiz.id, profile.id, { startedAt, answers, leaves: leaveCount });
+  }, [answers, started, leaveCount]);
+
+  // Leaving the quiz (switching tab/app, split screen) is counted, warned about and reported to the teacher
+  useEffect(() => {
+    if (!started || result) return;
+    const leave = () => {
+      awayRef.current = true;
+    };
+    const back = () => {
+      if (!awayRef.current || submittedRef.current) return;
+      awayRef.current = false;
+      setLeaveCount((n) => n + 1);
+      setLeaveWarning(true);
+    };
+    const onVisibility = () => (document.hidden ? leave() : back());
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('blur', leave);
+    window.addEventListener('focus', back);
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('blur', leave);
+      window.removeEventListener('focus', back);
+      window.removeEventListener('beforeunload', onBeforeUnload);
+    };
+  }, [started, result]);
 
   const doSubmit = async (auto = false) => {
     if (!quiz || !profile || submittedRef.current) return;
     submittedRef.current = true;
     setSubmitting(true);
     setConfirmOpen(false);
-    const res = await submitQuizAttempt(quiz, profile, answers, startedAt);
+    const res = await submitQuizAttempt(quiz, profile, answers, startedAt, leaveCount);
     setSubmitting(false);
     if (res.ok && res.attempt) {
       QuizProgress.clear(quiz.id, profile.id);
@@ -102,7 +135,7 @@ export const StudentQuizTake: React.FC = () => {
     setStartedAt(at);
     setNow(Date.now());
     setStarted(true);
-    QuizProgress.set(quiz.id, profile.id, { startedAt: at, answers: {} });
+    QuizProgress.set(quiz.id, profile.id, { startedAt: at, answers: {}, leaves: 0 });
   };
 
   // ---------------------------------------------------------------- states
@@ -176,6 +209,7 @@ export const StudentQuizTake: React.FC = () => {
             <li>Kuis hanya bisa dikerjakan satu kali.</li>
             <li>Waktu tetap berjalan walaupun halaman ditutup.</li>
             <li>Jawaban tersimpan otomatis di HP ini.</li>
+            <li className="text-rose-600 font-semibold">Jangan pindah tab/aplikasi. Setiap keluar dari halaman kuis dicatat dan dilaporkan ke guru.</li>
           </ul>
           <button onClick={start} className="mt-6 w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black text-sm shadow-md shadow-blue-500/20">
             Mulai Mengerjakan
@@ -198,7 +232,10 @@ export const StudentQuizTake: React.FC = () => {
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-black text-slate-900 truncate">{quiz.title}</p>
-            <p className="text-[11px] text-slate-500">{answeredCount}/{order.length} terjawab</p>
+            <p className="text-[11px] text-slate-500">
+              {answeredCount}/{order.length} terjawab
+              {leaveCount > 0 && <span className="ml-2 font-bold text-rose-600">• Keluar tab {leaveCount}x</span>}
+            </p>
           </div>
           <div
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-black text-sm tabular-nums shrink-0 ${
@@ -307,6 +344,28 @@ export const StudentQuizTake: React.FC = () => {
           )}
         </div>
       </div>
+
+      {leaveWarning && (
+        <div className="fixed inset-0 z-[60] bg-rose-950/70 backdrop-blur-sm flex items-center justify-center p-4" role="alertdialog" aria-modal="true">
+          <div className="bg-white rounded-3xl p-6 w-full max-w-sm text-center border-4 border-rose-500">
+            <div className="h-14 w-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-black text-rose-700 mt-4">Peringatan!</h2>
+            <p className="text-sm text-slate-700 mt-2">
+              Anda terdeteksi <b>keluar dari halaman kuis</b>. Ini sudah terjadi{' '}
+              <b className="text-rose-600">{leaveCount} kali</b> dan tercatat di laporan guru.
+            </p>
+            <p className="text-xs text-slate-500 mt-2">Tetap di halaman ini sampai kuis selesai. Waktu terus berjalan.</p>
+            <button
+              onClick={() => setLeaveWarning(false)}
+              className="mt-6 w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm"
+            >
+              Saya Mengerti, Lanjutkan
+            </button>
+          </div>
+        </div>
+      )}
 
       {confirmOpen && (
         <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-end sm:items-center justify-center p-4" onClick={() => setConfirmOpen(false)}>

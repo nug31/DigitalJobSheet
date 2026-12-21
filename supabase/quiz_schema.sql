@@ -46,6 +46,8 @@ CREATE TABLE IF NOT EXISTS public.quiz_attempts (
   submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (quiz_id, student_id)
 );
+-- Berapa kali siswa keluar dari halaman kuis (pindah tab/aplikasi)
+ALTER TABLE public.quiz_attempts ADD COLUMN IF NOT EXISTS tab_switches INT NOT NULL DEFAULT 0;
 CREATE INDEX IF NOT EXISTS quiz_attempts_student_idx ON public.quiz_attempts (student_id);
 
 -- Guru atau admin yang sedang login?
@@ -79,10 +81,12 @@ CREATE POLICY quiz_attempts_teacher_delete ON public.quiz_attempts FOR DELETE TO
 
 -- Siswa mengumpulkan jawaban; nilai dihitung di sini dengan kunci yang tidak pernah dikirim ke HP siswa.
 -- Satu siswa satu kali mengerjakan; guru bisa menghapus hasil agar siswa mengulang.
+DROP FUNCTION IF EXISTS public.submit_quiz(UUID, JSONB, TIMESTAMPTZ);
 CREATE OR REPLACE FUNCTION public.submit_quiz(
   p_quiz_id UUID,
   p_answers JSONB,
-  p_started_at TIMESTAMPTZ DEFAULT NULL
+  p_started_at TIMESTAMPTZ DEFAULT NULL,
+  p_tab_switches INT DEFAULT 0
 ) RETURNS public.quiz_attempts
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
 DECLARE
@@ -126,12 +130,12 @@ BEGIN
 
   INSERT INTO public.quiz_attempts (
     quiz_id, student_id, student_name, student_nis, class_name,
-    answers, correct_count, total_questions, score, started_at, submitted_at
+    answers, correct_count, total_questions, score, started_at, submitted_at, tab_switches
   ) VALUES (
     p_quiz_id, v_uid, v_prof.full_name, v_prof.nis_nip, v_prof.class_name,
     coalesce(p_answers, '{}'::jsonb), v_correct, v_total,
     CASE WHEN v_total = 0 THEN 0 ELSE round(v_correct * 100.0 / v_total, 1) END,
-    p_started_at, now()
+    p_started_at, now(), GREATEST(coalesce(p_tab_switches, 0), 0)
   )
   RETURNING * INTO v_attempt;
 
@@ -139,8 +143,8 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.submit_quiz(UUID, JSONB, TIMESTAMPTZ) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.submit_quiz(UUID, JSONB, TIMESTAMPTZ) TO authenticated;
+REVOKE ALL ON FUNCTION public.submit_quiz(UUID, JSONB, TIMESTAMPTZ, INT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_quiz(UUID, JSONB, TIMESTAMPTZ, INT) TO authenticated;
 REVOKE ALL ON FUNCTION public.quiz_is_teacher() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.quiz_is_teacher() TO authenticated;
 

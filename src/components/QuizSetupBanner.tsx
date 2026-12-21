@@ -4,7 +4,7 @@ import quizSchemaSQL from '../../supabase/quiz_schema.sql?raw';
 import { useToast } from '../contexts/ToastContext';
 
 /** Shown to teachers while the quiz tables have not been created in Supabase yet */
-export const QuizSetupBanner: React.FC = () => {
+export const QuizSetupBanner: React.FC<{ outdated?: boolean }> = ({ outdated = false }) => {
   const toast = useToast();
   const copy = async () => {
     try {
@@ -18,9 +18,13 @@ export const QuizSetupBanner: React.FC = () => {
     <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
       <Database className="w-5 h-5 text-amber-600 shrink-0" />
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-amber-900">Tabel kuis belum ada di Supabase</p>
+        <p className="text-sm font-bold text-amber-900">
+          {outdated ? 'SQL kuis perlu diperbarui' : 'Tabel kuis belum ada di Supabase'}
+        </p>
         <p className="text-xs text-amber-800 mt-0.5">
-          Jalankan SQL fitur kuis sekali di Supabase (SQL Editor &gt; New Query &gt; Run). Sebelum itu kuis hanya tersimpan di perangkat ini.
+          {outdated
+            ? 'Jalankan ulang SQL kuis di Supabase (SQL Editor > New Query > Run) agar jumlah siswa keluar tab tercatat. Data kuis yang ada tidak terhapus.'
+            : 'Jalankan SQL fitur kuis sekali di Supabase (SQL Editor > New Query > Run). Sebelum itu kuis hanya tersimpan di perangkat ini.'}
         </p>
       </div>
       <button

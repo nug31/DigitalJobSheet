@@ -150,4 +150,5 @@ export interface QuizAttempt {
   score: number;
   started_at: string | null;
   submitted_at: string;
+  tab_switches?: number;
 }

@@ -174,6 +174,15 @@ export const loadAttemptsForQuiz = async (quizId: string): Promise<CloudResult &
   return { ok: true, attempts };
 };
 
+/** 'missing' = quiz SQL never run, 'outdated' = run before the tab-switch counter was added */
+export const checkQuizSchema = async (): Promise<'ok' | 'missing' | 'outdated'> => {
+  if (IS_DEMO_MODE) return 'ok';
+  const { error } = await db().from('quiz_attempts').select('tab_switches').limit(1);
+  if (!error) return 'ok';
+  if (error.code === '42703' || /tab_switches/.test(error.message || '')) return 'outdated';
+  return isMissingTable(error) ? 'missing' : 'ok';
+};
+
 /** Lets the student take the quiz again */
 export const resetAttempt = async (attemptId: string): Promise<CloudResult> => {
   LocalQuizzes.removeAttempt(attemptId);
@@ -208,7 +217,8 @@ export const submitQuizAttempt = async (
   quiz: Quiz,
   profile: UserProfile,
   answers: Record<string, number>,
-  startedAt: string
+  startedAt: string,
+  tabSwitches = 0
 ): Promise<CloudResult & { attempt?: QuizAttempt }> => {
   if (IS_DEMO_MODE) {
     const { correct, total, score } = gradeAnswers(quiz, answers);
@@ -224,16 +234,18 @@ export const submitQuizAttempt = async (
       total_questions: total,
       score,
       started_at: startedAt,
-      submitted_at: new Date().toISOString()
+      submitted_at: new Date().toISOString(),
+      tab_switches: tabSwitches
     };
     LocalQuizzes.saveAttempt(attempt);
     return { ok: true, attempt };
   }
-  const { data, error } = await db().rpc('submit_quiz', {
-    p_quiz_id: quiz.id,
-    p_answers: answers,
-    p_started_at: startedAt
-  });
+  const args = { p_quiz_id: quiz.id, p_answers: answers, p_started_at: startedAt };
+  let { data, error } = await db().rpc('submit_quiz', { ...args, p_tab_switches: tabSwitches });
+  // Database still on the first quiz SQL (no tab counter yet): submit without it rather than fail
+  if (error && (error.code === 'PGRST202' || /p_tab_switches|function/i.test(error.message || ''))) {
+    ({ data, error } = await db().rpc('submit_quiz', args));
+  }
   if (error) return fail(error);
   const attempt = data as QuizAttempt;
   LocalQuizzes.saveAttempt(attempt);
@@ -244,14 +256,14 @@ export const submitQuizAttempt = async (
 const progressKey = (quizId: string, studentId: string) => `mitra_quiz_progress_${quizId}_${studentId}`;
 
 export const QuizProgress = {
-  get(quizId: string, studentId: string): { startedAt: string; answers: Record<string, number> } | null {
+  get(quizId: string, studentId: string): { startedAt: string; answers: Record<string, number>; leaves?: number } | null {
     try {
       return JSON.parse(localStorage.getItem(progressKey(quizId, studentId)) || 'null');
     } catch {
       return null;
     }
   },
-  set(quizId: string, studentId: string, value: { startedAt: string; answers: Record<string, number> }) {
+  set(quizId: string, studentId: string, value: { startedAt: string; answers: Record<string, number>; leaves?: number }) {
     try {
       localStorage.setItem(progressKey(quizId, studentId), JSON.stringify(value));
     } catch {

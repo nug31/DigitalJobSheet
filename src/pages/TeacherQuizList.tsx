@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Pencil, BarChart3, Trash2, ListChecks, Clock, Users, Search, QrCode } from 'lucide-react';
 import type { Quiz } from '../types';
-import { LocalQuizzes, loadQuizzesForTeacher, deleteQuiz, saveQuiz } from '../lib/quiz';
+import { LocalQuizzes, loadQuizzesForTeacher, deleteQuiz, saveQuiz, checkQuizSchema } from '../lib/quiz';
 import { useToast } from '../contexts/ToastContext';
 import { QuizSetupBanner } from '../components/QuizSetupBanner';
 import { QuizQRModal } from '../components/QuizQRModal';
@@ -12,6 +12,7 @@ export const TeacherQuizList: React.FC = () => {
   const toast = useToast();
   const [quizzes, setQuizzes] = useState<Quiz[]>(LocalQuizzes.all());
   const [missingTables, setMissingTables] = useState(false);
+  const [outdated, setOutdated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [qrQuiz, setQrQuiz] = useState<Quiz | null>(null);
@@ -22,6 +23,7 @@ export const TeacherQuizList: React.FC = () => {
     setMissingTables(!!res.missingTables);
     if (!res.ok && !res.missingTables) toast.error('Gagal Memuat Kuis', res.message || '');
     setLoading(false);
+    if (res.ok) setOutdated((await checkQuizSchema()) === 'outdated');
   };
 
   useEffect(() => {
@@ -62,7 +64,7 @@ export const TeacherQuizList: React.FC = () => {
         </button>
       </div>
 
-      {missingTables && <QuizSetupBanner />}
+      {missingTables ? <QuizSetupBanner /> : outdated && <QuizSetupBanner outdated />}
 
       <div className="bg-white p-4 rounded-2xl shadow-sm border border-slate-100">
         <div className="relative w-full sm:w-80">

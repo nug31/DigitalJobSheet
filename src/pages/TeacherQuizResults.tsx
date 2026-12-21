@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import * as XLSX from 'xlsx';
-import { ArrowLeft, Download, RotateCcw, Search, Users, Trophy, TrendingDown, Target } from 'lucide-react';
+import { ArrowLeft, Download, RotateCcw, Search, Users, Trophy, TrendingDown, Target, ShieldAlert } from 'lucide-react';
 import type { Quiz, QuizAttempt } from '../types';
 import { LocalQuizzes, loadAttemptsForQuiz, loadQuizzesForTeacher, resetAttempt } from '../lib/quiz';
 import { groupClasses } from '../lib/classes';
@@ -104,6 +104,7 @@ export const TeacherQuizResults: React.FC = () => {
         'Jumlah Soal': a.total_questions,
         Nilai: Number(a.score),
         Status: Number(a.score) >= KKM ? 'Tuntas' : 'Belum Tuntas',
+        'Keluar Tab': a.tab_switches ?? 0,
         'Waktu Kumpul': fmtTime(a.submitted_at)
       };
       quiz.questions.forEach((q, qi) => {
@@ -230,6 +231,7 @@ export const TeacherQuizResults: React.FC = () => {
                     <th className="text-left px-4 py-3 font-bold">Kelas</th>
                     <th className="text-center px-4 py-3 font-bold">Benar</th>
                     <th className="text-center px-4 py-3 font-bold">Nilai</th>
+                    <th className="text-center px-4 py-3 font-bold" title="Berapa kali siswa keluar dari halaman kuis">Keluar Tab</th>
                     <th className="text-left px-4 py-3 font-bold hidden md:table-cell">Dikumpulkan</th>
                     <th className="px-4 py-3" />
                   </tr>
@@ -250,6 +252,19 @@ export const TeacherQuizResults: React.FC = () => {
                           <span className={`inline-block min-w-[3rem] px-2 py-1 rounded-lg font-black text-xs ${passed ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
                             {Number(a.score)}
                           </span>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {(a.tab_switches ?? 0) > 0 ? (
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-black ${
+                                (a.tab_switches ?? 0) >= 3 ? 'bg-rose-100 text-rose-700' : 'bg-amber-50 text-amber-700'
+                              }`}
+                            >
+                              <ShieldAlert className="w-3.5 h-3.5" /> {a.tab_switches}x
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">0</span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-xs text-slate-500 hidden md:table-cell whitespace-nowrap">
                           {fmtTime(a.submitted_at)}{mins ? ` • ${mins} mnt` : ''}
